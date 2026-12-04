@@ -19,11 +19,17 @@ function cover(id, placement) {
  const item = work(id);
  const signature = Array.from(id).reduce((hash, ch) => (hash * 31 + ch.codePointAt(0)) >>> 0, 0);
  const palette = ['cobalt', 'orchid', 'mint', 'apricot'][signature % 4];
- const photo = item.cover ? `<img src="${esc(item.cover)}" alt="" ${placement === 'cardart' ? 'loading="lazy"' : ''}>` : '';
- return `<div class="cover ${placement} tone-${palette}" aria-hidden="true"><span class="cover-title">${esc(item.name)}</span>${photo}</div>`;
+ const isPoster = item.cover && item.cover === item.remoteCover;
+ const imageAttrs = `src="${esc(item.cover)}" alt="" ${placement === 'cardart' ? 'loading="lazy"' : ''}`;
+ const backdrop = isPoster ? `<img class="poster-backdrop" ${imageAttrs}>` : '';
+ const photo = item.cover ? `<img ${isPoster ? 'class="poster-image" ' : ''}${imageAttrs}>` : '';
+ return `<div class="cover ${placement} tone-${palette}${isPoster ? ' poster-cover' : ''}" aria-hidden="true"><span class="cover-title">${esc(item.name)}</span>${backdrop}${photo}</div>`;
 }
 app.addEventListener('error', event => {
- if (event.target instanceof HTMLImageElement && event.target.closest('.cover')) event.target.remove();
+ const image = event.target;
+ if (!(image instanceof HTMLImageElement) || !image.closest('.cover')) return;
+ if (image.classList.contains('poster-image')) image.parentElement.querySelector('.poster-backdrop')?.remove();
+ image.remove();
 }, true);
 
 const mark=id=>'<i class="dot '+id+'"></i>';
