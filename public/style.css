@@ -70,3 +70,24 @@
 .workhint a { color:var(--blue); }
 
 .catalog-credit{margin-top:1.5rem;font-size:.8rem;color:#68636c}.catalog-credit summary{cursor:pointer}.catalog-credit img{margin-top:.8rem}.catalog-credit p{margin:.4rem 0}
+
+.confirm-dialog {
+  width: min(420px, calc(100% - 32px));
+  padding: clamp(20px, 5vw, 28px);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 16px 58px #121a3438;
+}
+.confirm-dialog::backdrop { background: #18203788; }
+.confirm-dialog h2 { font-size: 23px; letter-spacing: -.045em; }
+.confirm-dialog p { margin-top: 8px; line-height: 1.55; font-size: 14px; color: var(--muted); }
+.confirm-dialog .confirm-error { color: #a02732; }
+.confirm-dialog .confirm-error:empty { margin: 0; }
+.confirm-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 22px; }
+.confirm-actions button { min-height: 44px; padding: 0 16px; border-radius: 8px; font-size: 14px; font-weight: 750; }
+.confirm-cancel { border: 1px solid var(--line); background: white; }
+.confirm-cancel:hover { background: #f0eeea; }
+.confirm-remove { background: #a02732; color: white; }
+.confirm-remove:hover { background: #86202a; }

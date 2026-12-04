@@ -131,6 +131,32 @@ async function run(task){
  if(busy)return;busy=true;try{await task();}catch(e){toast(e.message);}finally{busy=false;}
 }
 const post=(action,data)=>api('/api/polls/'+current.id+'/'+action,data);
+const removeDialog=document.querySelector('#remove-question');
+const removeError=removeDialog.querySelector('.confirm-error');
+const removeButtons=[...removeDialog.querySelectorAll('button')];
+let removingQuestion=false;
+removeDialog.addEventListener('cancel',event=>{
+ if(removingQuestion)event.preventDefault();
+});
+removeDialog.addEventListener('submit',async event=>{
+ if(event.submitter?.value!=='remove')return;
+ event.preventDefault();
+ if(removingQuestion)return;
+ removingQuestion=true;
+ removeError.textContent='';
+ removeButtons.forEach(button=>{button.disabled=true;});
+ event.submitter.textContent='내리는 중…';
+ try{
+  await post('remove',{});
+  location.assign('/?series='+current.series);
+ }catch(error){
+  removeError.textContent=error.message;
+  removingQuestion=false;
+  removeButtons.forEach(button=>{button.disabled=false;});
+  event.submitter.textContent='질문 내리기';
+  event.submitter.focus();
+ }
+});
 app.addEventListener('click',e=>{
  const btn=e.target.closest('button[data-act]');if(!btn)return;
  const a=btn.dataset.act,i=Number(btn.dataset.i);
@@ -140,12 +166,18 @@ app.addEventListener('click',e=>{
  if(a==='drop'){btn.closest('.optionrow').remove();syncOptions();return;}
  if(a==='more'){expanded.has(i)?expanded.delete(i):expanded.add(i);renderDetail();return;}
  if(a==='results'||a==='votemode'){results=a==='results';renderDetail();return;}
+ if(a==='remove'){
+  if(busy)return;
+  removeError.textContent='';
+  removeDialog.addEventListener('close',()=>btn.focus(),{once:true});
+  removeDialog.showModal();
+  return;
+ }
  run(async()=>{
   if(a==='reveal'){revealed=true;await loadDetail(current.id);}
   if(a==='vote'){await post('vote',{choice:i});await loadDetail(current.id);}
   if(a==='share'){try{await navigator.clipboard.writeText(location.href);toast('링크를 복사했어요.');}catch{window.prompt('이 링크를 복사하세요.',location.href);}}
   if(a==='report'&&confirm('이 내용을 운영자에게 신고할까요?')){await post('report',{subject:Number(btn.dataset.subject)});toast('신고를 접수했어요.');}
-  if(a==='remove'&&confirm('이 질문을 목록에서 내릴까요?')){await post('remove',{});location.assign('/?series='+current.series);}
   if(a==='erase'){await post('reason',{reason:''});await loadDetail(current.id);toast('이유를 삭제했어요.');}
  });
 });
