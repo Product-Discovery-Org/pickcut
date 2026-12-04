@@ -1,6 +1,8 @@
 # 픽컷
 세 작품의 애니 질문에 비회원으로 투표하고, 선택한 이유를 나누는 모바일 웹.
 
+[픽컷에서 투표하기](https://pickcut.vercel.app)
+
 ## 실행
 Node.js 24에서 `npm start`. 기본 주소는 http://127.0.0.1:4387 이다. HOST와 PORT 환경 변수로 변경한다. 투표·이유·질문은 서버의 data/pickcut.sqlite에 보관한다. PICKCUT_DATA로 경로를 지정할 수 있다. HTTPS 배포에서는 PICKCUT_HTTPS=1을 설정한다.
 
@@ -18,4 +20,4 @@ Node.js 24에서 `npm start`. 기본 주소는 http://127.0.0.1:4387 이다. HOS
 한국어 검색에 TMDB를 포함하려면 서버 환경 변수 또는 Git에서 제외되는 `data/tmdb.env`에 `TMDB_READ_ACCESS_TOKEN`을 설정하고 `npm start`로 실행한다. 일본 애니메이션으로 분류된 결과만 원제·연도·형식으로 AniList와 대조한다. 특별편은 TMDB 시즌 0의 일본어 회차명과 방영일을 AniList의 본편 연관 작품과 대조한다. `node --env-file-if-exists=data/tmdb.env scripts/compare-tmdb.mjs`로 실행 중인 픽컷과 TMDB의 한국어 검색 결과를 비교할 수 있다.
 
 ## Vercel 배포
-Vercel 프로젝트를 GitHub 저장소에 연결하고 Turso 데이터베이스의 `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`을 운영 환경에 연결한다. `TMDB_READ_ACCESS_TOKEN`도 운영 환경에 설정한다. 처음 요청에서 데이터베이스 테이블과 기본 질문 6개를 준비한다. 운영 질문과 투표는 Turso에 저장한다. 로컬 실행은 SQLite를 사용한다.
+Vercel은 조직 저장소의 `main`에 푸시하면 운영 환경을 자동 배포한다. Turso 데이터베이스의 `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`을 운영 환경에 연결한다. `TMDB_READ_ACCESS_TOKEN`도 운영 환경에 설정한다. 처음 요청에서 데이터베이스 테이블과 기본 질문 6개를 준비한다. 운영 질문과 투표는 Turso에 저장한다. 로컬 실행은 SQLite를 사용한다.
