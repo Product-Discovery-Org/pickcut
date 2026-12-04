@@ -1,0 +1,18 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "functions": {
+    "api/pickcut.mjs": {
+      "includeFiles": "public/**",
+      "maxDuration": 30
+    }
+  },
+  "rewrites": [
+    { "source": "/", "destination": "/api/pickcut?pickcutRoute=/" },
+    { "source": "/new", "destination": "/api/pickcut?pickcutRoute=/new" },
+    { "source": "/p/:id", "destination": "/api/pickcut?pickcutRoute=/p/:id" },
+    { "source": "/api/anime", "destination": "/api/pickcut?pickcutRoute=/api/anime" },
+    { "source": "/api/polls/:path*", "destination": "/api/pickcut?pickcutRoute=/api/polls/:path*" },
+    { "source": "/api/polls", "destination": "/api/pickcut?pickcutRoute=/api/polls" }
+  ]
+}

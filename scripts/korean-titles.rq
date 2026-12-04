@@ -1,0 +1,14 @@
+SELECT DISTINCT ?id ?kind ?name WHERE {
+  ?item wdt:P8729 ?id .
+  {
+    ?item rdfs:label ?name . BIND("title" AS ?kind)
+  } UNION {
+    ?item skos:altLabel ?name . BIND("alias" AS ?kind)
+  } UNION {
+    ?item wdt:P144 ?source .
+    ?item rdfs:label ?shared .
+    FILTER(LANG(?shared) IN ("ja", "en"))
+    ?source rdfs:label ?shared, ?name . BIND("adapted" AS ?kind)
+  }
+  FILTER(LANG(?name) = "ko")
+}
