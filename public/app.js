@@ -36,7 +36,7 @@ const workLabel=id=>'<span class="work-label">'+esc(work(id).name)+'</span>';
 function stats(p,detail=false){
  const reasons=ico('chat',14)+' 이유 '+p.reasons;
  const reasonLink=detail&&p.options.some(option=>option.reasons.length)
-  ?`<a class="reason-jump" href="#public-reasons" aria-label="이유 ${p.reasons}개 보기">${reasons}</a>`:reasons;
+  ?`<a class="reason-jump" href="#public-reasons">${reasons}개 보기</a>`:reasons;
  return `<span class="stats">${ico('vote',14)} ${p.total}표 <b>·</b> ${reasonLink}</span>`;
 }
 const spotlight=['breath','travel','advice'];
@@ -220,14 +220,21 @@ let busy=false;
 async function run(task){
  if(busy)return;busy=true;try{await task();}catch(e){toast(e.message);}finally{busy=false;}
 }
-async function sharePoll(useShareMenu){
+async function sharePoll(button){
  const link=new URL('/p/'+current.id,location.origin).href;
- if(useShareMenu&&navigator.share){
+ if(button.dataset.act==='share'&&navigator.share){
   try{await navigator.share({title:document.title,url:link});return;}
   catch(error){if(error.name==='AbortError')return;}
  }
  try{await navigator.clipboard.writeText(link);toast('링크를 복사했어요.');}
- catch{toast('주소창에서 링크를 복사해 주세요.');}
+ catch{
+  const dialog=document.querySelector('#share-link');
+  const input=dialog.querySelector('input');
+  input.value=link;
+  dialog.addEventListener('close',()=>button.focus({preventScroll:true}),{once:true});
+  dialog.showModal();
+  input.select();
+ }
 }
 const post=(action,data)=>api('/api/polls/'+current.id+'/'+action,data);
 const confirmDialog=document.querySelector('#confirm-action');
@@ -321,7 +328,7 @@ app.addEventListener('click',e=>{
    await loadDetail(current.id);
    document.querySelector('#vote-results')?.focus();
   }
-  if(a==='share'||a==='copy')await sharePoll(a==='share');
+  if(a==='share'||a==='copy')await sharePoll(btn);
   if(a==='erase'){await post('reason',{reason:''});editingReason=false;await loadDetail(current.id);toast('이유를 삭제했어요.');}
  });
 });

@@ -3,7 +3,7 @@
   "framework": null,
   "functions": {
     "api/pickcut.mjs": {
-      "includeFiles": "{index.template.html,public/art/*.webp}",
+      "includeFiles": "{index.template.html,public/art/*.webp,public/social/*.jpg}",
       "maxDuration": 30,
       "excludeFiles": "{data/**,.env*,.vercel/**}"
     }

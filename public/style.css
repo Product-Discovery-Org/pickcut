@@ -198,6 +198,7 @@
   text-underline-offset: 3px;
 }
 #public-reasons { scroll-margin-top: 16px; }
+.share-link-input { margin-top: 12px; }
 
 @media (max-width: 600px) {
   .heroactions {

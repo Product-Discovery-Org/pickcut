@@ -80,9 +80,11 @@ async function detail(p,visitor,reveal){
  return {...base,title:p.title,options:JSON.parse(p.options).map((label,i)=>({label,n:votes.find(v=>v.choice===i)?.n||0,reasons:reasons.filter(r=>r.choice===i)})),myVote:myVote||null};
 }
 const coverById = new Map(series.map(({id})=>[id,'/art/'+id+'.webp']).filter(([,file])=>existsSync(join(root,'public',file))));
+const shareArtById = new Map(series.map(({id})=>[id,'/social/'+id+'.jpg']).filter(([,file])=>existsSync(join(root,'public',file))));
 const files = {
  '/app.js':'application/javascript', '/style.css':'text/css', '/logo.svg':'image/svg+xml', '/tmdb.svg':'image/svg+xml',
- ...Object.fromEntries([...coverById.values()].map(file=>[file,'image/webp']))
+ ...Object.fromEntries([...coverById.values()].map(file=>[file,'image/webp'])),
+ ...Object.fromEntries([...shareArtById.values()].map(file=>[file,'image/jpeg']))
 };
 const visibleWorks = `SELECT id,name,c.catalog_id AS catalogId,c.cover AS remoteCover FROM works LEFT JOIN catalog_works c ON c.work_id=works.id
  WHERE id IN (SELECT series FROM polls WHERE hidden=0) OR id IN (${series.map(()=>'?').join(',')})
@@ -167,13 +169,19 @@ async function handle(req,res){
   const work=p?await first('SELECT name,cover FROM works LEFT JOIN catalog_works ON work_id=works.id WHERE works.id=?',p.series):null;
   const title=p?`${p.spoiler?'스포일러 포함 질문':p.title} · ${work.name} | 픽컷`:path==='/new'?'질문 만들기 | 픽컷':'픽컷 · 애니 팬 투표';
   const description=p?.spoiler?'스포일러가 포함된 팬 투표예요. 페이지에서 내용을 열어 확인할 수 있어요.':siteDescription;
-  const cover=p?(coverById.get(p.series)??work.cover):path==='/'?coverById.get('slayer'):null;
+  const shareArt=shareArtById.get(p?.series ?? (path==='/'?'slayer':null));
+  const cover=shareArt ?? (p?(coverById.get(p.series)??work.cover):null);
   const image=cover?`<meta property="og:image" content="${safe(new URL(cover,publicSite).href)}">`:'';
+  const imageDetails=shareArt?`
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="같은 애니, 다른 한 표. 픽컷">`:'';
   const fields={
    TITLE:safe(title),
    DESCRIPTION:safe(description),
    PUBLIC_URL:safe(new URL(path,publicSite).href),
-   PREVIEW_IMAGE:image,
+   PREVIEW_IMAGE:image+imageDetails,
    INTRO:path==='/'?homeIntro:''
   };
   res.writeHead(path.startsWith('/p/')&&!p?404:200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});
