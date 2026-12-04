@@ -33,14 +33,34 @@ app.addEventListener('error', event => {
 }, true);
 
 const workLabel=id=>'<span class="work-label">'+esc(work(id).name)+'</span>';
-const stats=p=>'<span class="stats">'+ico('vote',14)+' '+p.total+'표 <b>·</b> '+ico('chat',14)+' 이유 '+p.reasons+'</span>';
+function stats(p,detail=false){
+ const reasons=ico('chat',14)+' 이유 '+p.reasons;
+ const reasonLink=detail&&p.options.some(option=>option.reasons.length)
+  ?`<a class="reason-jump" href="#public-reasons" aria-label="이유 ${p.reasons}개 보기">${reasons}</a>`:reasons;
+ return `<span class="stats">${ico('vote',14)} ${p.total}표 <b>·</b> ${reasonLink}</span>`;
+}
 const spotlight=['breath','travel','advice'];
-function hero(){
- const list=spotlight.map(id=>polls.find(p=>p.id===id)).filter(Boolean);
+function hero(series){
+ const list=spotlight.map(id=>polls.find(p=>p.id===id))
+  .filter(p=>p&&!p.spoiler&&(series==='all'||p.series===series));
  if(!list.length)return '';
  slide=(slide+list.length)%list.length;
  const p=list[slide];
- return `<section class="hero ${p.series}" aria-label="에디터 추천 질문">${cover(p.series,'heroart')}<div class="shade"></div><div class="herotext"><span class="picklabel">${ico('star',15)} 에디터 픽</span><span class="herowork">${esc(work(p.series).name)}</span><h1>${esc(p.title)}</h1><a class="herocta" href="/p/${p.id}">투표하러 가기 ${ico('arrow',16)}</a></div><div class="slider"><button data-act="prev" aria-label="이전 추천 질문">${ico('back',15)}</button><span>${String(slide+1).padStart(2,'0')} / ${String(list.length).padStart(2,'0')}</span><button data-act="next" aria-label="다음 추천 질문">${ico('next',15)}</button></div></section>`;
+ const slider=list.length>1?`<div class="slider">
+  <button data-act="prev" aria-label="이전 추천 질문">${ico('back',15)}</button>
+  <span>${String(slide+1).padStart(2,'0')} / ${String(list.length).padStart(2,'0')}</span>
+  <button data-act="next" aria-label="다음 추천 질문">${ico('next',15)}</button>
+ </div>`:'';
+ return `<section class="hero ${p.series}" aria-label="에디터 추천 질문">
+  ${cover(p.series,'heroart')}<div class="shade"></div>
+  <div class="herotext">
+   <span class="picklabel">${ico('star',15)} 에디터 픽</span>
+   <span class="herowork">${esc(work(p.series).name)}</span><h2>${esc(p.title)}</h2>
+   <div class="heroactions">
+    <a class="herocta" href="/p/${p.id}">투표하러 가기 ${ico('arrow',16)}</a>${slider}
+   </div>
+  </div>
+ </section>`;
 }
 function pollCard(p){
  return `<a class="pollcard" href="/p/${p.id}">${cover(p.series,'cardart')}<div class="cardbody">${workLabel(p.series)}<h3>${p.spoiler?ico('lock',16)+' ':''}${esc(p.title)}</h3><div class="cardfoot">${stats(p)}<span class="openarrow">${ico('arrow',17)}</span></div></div></a>`;
@@ -57,13 +77,16 @@ function home(){
  const sort=searchParams.get('sort');
  const visible=polls.filter(p=>selected==='all'||p.series===selected);
  if(sort==='popular')visible.sort((a,b)=>b.total-a.total);
- document.querySelector('.make').href=selected==='all'?'/new':'/new?series='+selected;
+ const createUrl=selected==='all'?'/new':'/new?series='+selected;
+ document.querySelector('.make').href=createUrl;
  app.className='wrap';
  const options=[{id:'all',name:'전체 작품'},...works].map(({id,name})=>
   `<option value="${esc(id)}" ${id===selected?'selected':''}>${esc(name)}</option>`
  ).join('');
- app.innerHTML=`<div id="feature">${hero()}</div>
-  <section class="collection">
+ const cards=visible.length?`<div class="grid">${visible.map(pollCard).join('')}</div>`:
+  `<div class="empty-polls"><p>아직 올라온 질문이 없어요.</p><a class="primary" href="${createUrl}">첫 질문 만들기 ${ico('arrow',16)}</a></div>`;
+ app.innerHTML=`<div id="feature">${hero(selected)}</div>
+  <section id="poll-list" class="collection">
    <div class="sectionhead">
     <div class="heading"><span class="sectionicon">${ico('layers',21)}</span><h2>팬 투표</h2><span class="count">${visible.length}</span></div>
    </div>
@@ -75,7 +98,7 @@ function home(){
      <select id="poll-sort" aria-label="질문 정렬"><option value="recent">최근 등록순</option><option value="popular" ${sort==='popular'?'selected':''}>투표 많은 순</option></select>${ico('next',15)}
     </label>
    </div>
-   <div class="grid">${visible.map(pollCard).join('')}</div>
+   ${cards}
   </section>`;
 }
 app.addEventListener('change',event=>{
@@ -84,13 +107,19 @@ app.addEventListener('change',event=>{
  const series=document.querySelector('#poll-series').value;
  const sort=document.querySelector('#poll-sort').value;
  const href=listingHref(series,sort);
- if(id==='poll-series')history.pushState(null,'',href);
+ if(id==='poll-series'){
+  slide=0;
+  history.pushState(null,'',href);
+ }
  else history.replaceState(null,'',href);
  home();
  document.getElementById(id).focus({preventScroll:true});
 });
 window.addEventListener('popstate',()=>{
- if(location.pathname==='/'&&document.querySelector('#poll-series'))home();
+ if(location.pathname==='/'&&document.querySelector('#poll-series')){
+  slide=0;
+  home();
+ }
 });
 function topLink(id){return '<a class="back" href="/?series='+id+'">'+ico('back',15)+' '+esc(work(id).name)+' 질문 목록</a>';}
 function reasonRows(o,i){
@@ -101,7 +130,7 @@ function voteControls(p){
  if(!results&&!p.myVote){
   return `<div class="choices">${p.options.map((o,i)=>`<button class="choice" data-act="vote" data-i="${i}"><span class="radio"></span>${esc(o.label)}</button>`).join('')}</div><button class="vote-view-toggle" data-act="results">${ico('eye',16)} 결과만 보기</button>`;
  }
- return `<div class="subtitle"><h2>투표 결과</h2>${!p.myVote?`<button class="vote-view-toggle" data-act="votemode">${ico('vote',16)} 나도 투표하기</button>`:''}</div>${!p.total?'<p class="hint">아직 첫 표를 기다리고 있어요.</p>':''}<div class="results">${p.options.map((o,i)=>{
+ return `<div class="subtitle"><h2 id="vote-results" tabindex="-1">투표 결과</h2>${!p.myVote?`<button class="vote-view-toggle" data-act="votemode">${ico('vote',16)} 나도 투표하기</button>`:''}</div>${!p.total?'<p class="hint">아직 첫 표를 기다리고 있어요.</p>':''}<div class="results">${p.options.map((o,i)=>{
   const pct=p.total?Math.round(o.n*100/p.total):0;
   return `<div class="result"><div class="resulttop"><strong>${esc(o.label)} ${p.myVote?.choice===i?'<small>내 선택</small>':''}</strong><span>${o.n}표 · <b>${pct}%</b></span></div><div class="track"><i style="width:${pct}%"></i></div></div>`;
  }).join('')}</div>`;
@@ -118,15 +147,16 @@ function publicReasons(p){
  }).join('');
  if(!groups)return '';
  const edit=p.myVote?.reason&&!editingReason?'<button class="txt" data-act="edit-reason">내 이유 수정</button>':'';
- return `<section aria-labelledby="public-reasons"><div class="subtitle"><h2 id="public-reasons">선택한 이유</h2>${edit}</div><div class="results">${groups}</div></section>`;
+ return `<section aria-labelledby="public-reasons"><div class="subtitle"><h2 id="public-reasons" tabindex="-1">선택한 이유</h2>${edit}</div><div class="results">${groups}</div></section>`;
 }
 function renderDetail(){
  const p=current;
  app.className='narrow';
+ document.querySelector('.make').href='/new?series='+p.series;
  const ownerTools=p.owner?'<button class="txt muted" data-act="remove">내 질문 내리기</button>':'<button class="txt muted" data-act="report" data-subject="0">질문 신고</button>';
- const content=p.locked?`<div class="locked">${ico('lock',28)}<h2>스포일러가 포함된 질문이에요</h2><button class="primary" data-act="reveal">내용 보기</button></div>`:`<h1>${esc(p.title)}</h1><div class="detailstats">${stats(p)}</div>${voteControls(p)}${reasonComposer(p.myVote)}${publicReasons(p)}`;
+ const content=p.locked?`<div class="locked">${ico('lock',28)}<h1>스포일러가 포함된 질문이에요</h1><button class="primary" data-act="reveal">내용 보기</button></div>`:`<h1 tabindex="-1">${esc(p.title)}</h1><div class="detailstats">${stats(p,true)}</div>${voteControls(p)}${reasonComposer(p.myVote)}${publicReasons(p)}`;
  const other=polls.find(x=>x.id!==p.id&&x.series===p.series);
- app.innerHTML=`${topLink(p.series)}<article class="sheet">${cover(p.series,'detailart')}<div class="inner"><div class="between">${workLabel(p.series)}<button class="iconbtn" data-act="share" aria-label="링크 복사">${ico('share')}</button></div>${content}<div class="bottomtools">${ownerTools}<button class="txt" data-act="share">링크 복사</button></div></div></article><div class="after"><a class="primary" href="/new?series=${p.series}">이 작품에 질문하기 ＋</a>${other?`<a class="nextpoll" href="/p/${other.id}"><small>같은 작품의 다른 질문</small><strong>${esc(other.title)} ${ico('arrow',16)}</strong></a>`:''}</div>`;
+ app.innerHTML=`${topLink(p.series)}<article class="sheet">${cover(p.series,'detailart')}<div class="inner"><div class="between">${workLabel(p.series)}<button class="iconbtn" data-act="share" aria-label="질문 공유하기">${ico('share')}</button></div>${content}<div class="bottomtools">${ownerTools}<button class="txt" data-act="copy">링크 복사</button></div></div></article><div class="after"><a class="primary" href="/new?series=${p.series}">이 작품에 질문하기 ＋</a>${other?`<a class="nextpoll" href="/p/${other.id}"><small>같은 작품의 다른 질문</small><strong>${esc(other.title)} ${ico('arrow',16)}</strong></a>`:''}</div>`;
 }
 async function loadDetail(id){
  current=await api('/api/polls/'+id+(revealed?'?reveal=1':''));renderDetail();
@@ -190,6 +220,15 @@ let busy=false;
 async function run(task){
  if(busy)return;busy=true;try{await task();}catch(e){toast(e.message);}finally{busy=false;}
 }
+async function sharePoll(useShareMenu){
+ const link=new URL('/p/'+current.id,location.origin).href;
+ if(useShareMenu&&navigator.share){
+  try{await navigator.share({title:document.title,url:link});return;}
+  catch(error){if(error.name==='AbortError')return;}
+ }
+ try{await navigator.clipboard.writeText(link);toast('링크를 복사했어요.');}
+ catch{toast('주소창에서 링크를 복사해 주세요.');}
+}
 const post=(action,data)=>api('/api/polls/'+current.id+'/'+action,data);
 const confirmDialog=document.querySelector('#confirm-action');
 const confirmError=confirmDialog.querySelector('.confirm-error');
@@ -243,7 +282,7 @@ confirmDialog.addEventListener('submit',async event=>{
 app.addEventListener('click',e=>{
  const btn=e.target.closest('button[data-act]');if(!btn)return;
  const a=btn.dataset.act,i=Number(btn.dataset.i);
- if(a==='prev'||a==='next'){slide+=a==='next'?1:-1;document.querySelector('#feature').innerHTML=hero();document.querySelector('[data-act="'+a+'"]').focus({preventScroll:true});return;}
+ if(a==='prev'||a==='next'){slide+=a==='next'?1:-1;document.querySelector('#feature').innerHTML=hero(document.querySelector('#poll-series').value);document.querySelector('[data-act="'+a+'"]').focus({preventScroll:true});return;}
  if(a==='choosework'){chooseWork(workResults[i]);document.querySelector('#title').focus();return;}
  if(a==='add'){document.querySelector('#options').insertAdjacentHTML('beforeend',addOption(document.querySelectorAll('.optionrow').length+1));syncOptions();document.querySelector('.optionrow:last-child input').focus();return;}
  if(a==='drop'){btn.closest('.optionrow').remove();syncOptions();return;}
@@ -264,7 +303,7 @@ app.addEventListener('click',e=>{
  if(a==='results'||a==='votemode'){
   results=a==='results';
   renderDetail();
-  document.querySelector(results?'[data-act="votemode"]':'.choice')?.focus();
+  document.querySelector(results?'#vote-results':'.choice')?.focus();
   return;
  }
  if(a==='remove'||a==='report'){
@@ -272,9 +311,17 @@ app.addEventListener('click',e=>{
   return;
  }
  run(async()=>{
-  if(a==='reveal'){revealed=true;await loadDetail(current.id);}
-  if(a==='vote'){await post('vote',{choice:i});await loadDetail(current.id);}
-  if(a==='share'){try{await navigator.clipboard.writeText(location.href);toast('링크를 복사했어요.');}catch{window.prompt('이 링크를 복사하세요.',location.href);}}
+  if(a==='reveal'){
+   revealed=true;
+   await loadDetail(current.id);
+   app.querySelector('h1')?.focus();
+  }
+  if(a==='vote'){
+   await post('vote',{choice:i});
+   await loadDetail(current.id);
+   document.querySelector('#vote-results')?.focus();
+  }
+  if(a==='share'||a==='copy')await sharePoll(a==='share');
   if(a==='erase'){await post('reason',{reason:''});editingReason=false;await loadDetail(current.id);toast('이유를 삭제했어요.');}
  });
 });
@@ -299,7 +346,13 @@ app.addEventListener('submit',e=>{
  });
 });
 try{
- const data=await api('/api/polls');works=data.series;polls=data.polls;
- if(url.pathname==='/')home();else if(url.pathname==='/new')create();else await loadDetail(url.pathname.split('/')[2]);
+ const id=url.pathname.startsWith('/p/')?url.pathname.split('/')[2]:null;
+ const [data,poll]=await Promise.all([api('/api/polls'),id?api('/api/polls/'+id):null]);
+ works=data.series;polls=data.polls;
+ if(url.pathname==='/'){
+  home();
+  if(url.hash==='#poll-list')document.querySelector('#poll-list').scrollIntoView();
+ }else if(url.pathname==='/new')create();
+ else{current=poll;renderDetail();}
 }catch(e){app.className='narrow';app.innerHTML='<h1>'+esc(e.message)+'</h1><a class="primary" href="/">목록으로</a>';}
 finally{app.removeAttribute('aria-busy');}

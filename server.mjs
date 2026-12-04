@@ -42,6 +42,12 @@ async function moderation(){
 }
 const template=readFileSync(new URL('./index.template.html',import.meta.url),'utf8');
 const safe=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const publicSite=new URL('https://pickcut.click');
+const siteDescription='가입 없이 투표하고, 고른 이유를 한 줄로 나눠요.';
+const homeIntro=`<section class="landing-intro" aria-labelledby="site-intro">
+  <h1 id="site-intro">같은 애니, <span>다른 한 표.</span></h1>
+  <p>${siteDescription}</p>
+</section>`;
 const err=(status,msg)=>Object.assign(Error(msg),{status});
 const json=(res,data,status=200)=>{res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});res.end(JSON.stringify(data));};
 const cardSql=`SELECT p.*, (SELECT count(*) FROM votes WHERE poll=p.id) AS total,
@@ -158,9 +164,20 @@ async function handle(req,res){
  }
  if(method==='GET'&&(path==='/'||path==='/new'||/^\/p\/[a-z0-9-]+$/.test(path))){
   const p=path.startsWith('/p/')?await first(cardSql+' AND p.id=?',path.slice(3)):null;
-  const title=p?(p.spoiler?'스포일러 포함 질문':p.title)+' · '+(await first('SELECT name FROM works WHERE id=?',p.series))?.name+' | 픽컷':'픽컷 · 애니 팬 투표';
+  const work=p?await first('SELECT name,cover FROM works LEFT JOIN catalog_works ON work_id=works.id WHERE works.id=?',p.series):null;
+  const title=p?`${p.spoiler?'스포일러 포함 질문':p.title} · ${work.name} | 픽컷`:path==='/new'?'질문 만들기 | 픽컷':'픽컷 · 애니 팬 투표';
+  const description=p?.spoiler?'스포일러가 포함된 팬 투표예요. 페이지에서 내용을 열어 확인할 수 있어요.':siteDescription;
+  const cover=p?(coverById.get(p.series)??work.cover):path==='/'?coverById.get('slayer'):null;
+  const image=cover?`<meta property="og:image" content="${safe(new URL(cover,publicSite).href)}">`:'';
+  const fields={
+   TITLE:safe(title),
+   DESCRIPTION:safe(description),
+   PUBLIC_URL:safe(new URL(path,publicSite).href),
+   PREVIEW_IMAGE:image,
+   INTRO:path==='/'?homeIntro:''
+  };
   res.writeHead(path.startsWith('/p/')&&!p?404:200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});
-  res.end(template.replaceAll('__TITLE__',()=>safe(title)));return;
+  res.end(template.replace(/__(\w+)__/g,(_,key)=>fields[key]??''));return;
  }
  throw err(404,'페이지를 찾을 수 없어요.');
 }
