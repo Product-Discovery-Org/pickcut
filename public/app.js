@@ -12,7 +12,7 @@ async function api(path,data){
  const res=await fetch(path,data===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
  const value=await res.json();if(!res.ok)throw Error(value.error||'요청을 완료하지 못했어요.');return value;
 }
-let works=[],polls=[],current,slide=0,results=false,revealed=false;
+let works=[],polls=[],current,slide=0,results=false,revealed=false,editingReason=false;
 const expanded=new Set();
 const work=id=>works.find(s=>s.id===id);
 function cover(id, placement) {
@@ -72,15 +72,36 @@ app.addEventListener('change',event=>{
 function topLink(id){return '<a class="back" href="/?series='+id+'">'+ico('back',15)+' '+esc(work(id).name)+' 질문 목록</a>';}
 function reasonRows(o,i){
  const items=expanded.has(i)?o.reasons:o.reasons.slice(0,2);
- return items.map(r=>`<div class="reason"><span>${esc(r.reason)}</span>${r.mine?'':'<button class="subtle" data-act="report" data-subject="'+r.id+'" aria-label="이 이유 신고">'+ico('flag',13)+'</button>'}</div>`).join('')+(o.reasons.length>2?`<button class="txt" data-act="more" data-i="${i}">${expanded.has(i)?'접기':'이유 더 보기 ('+(o.reasons.length-2)+')'}</button>`:'');
+ return items.map(r=>`<div class="reason"><span>${esc(r.reason)}</span>${r.mine?'':'<button class="subtle" data-act="report" data-subject="'+r.id+'" aria-label="이 이유 신고">'+ico('flag',13)+'</button>'}</div>`).join('')+(o.reasons.length>2?`<button class="txt" data-act="more" data-i="${i}" aria-expanded="${expanded.has(i)}">${expanded.has(i)?'접기':'이유 더 보기 ('+(o.reasons.length-2)+')'}</button>`:'');
+}
+function voteControls(p){
+ if(!results&&!p.myVote){
+  return `<div class="choices">${p.options.map((o,i)=>`<button class="choice" data-act="vote" data-i="${i}"><span class="radio"></span>${esc(o.label)}</button>`).join('')}</div><button class="vote-view-toggle" data-act="results">${ico('eye',16)} 결과만 보기</button>`;
+ }
+ return `<div class="subtitle"><h2>투표 결과</h2>${!p.myVote?`<button class="vote-view-toggle" data-act="votemode">${ico('vote',16)} 나도 투표하기</button>`:''}</div>${!p.total?'<p class="hint">아직 첫 표를 기다리고 있어요.</p>':''}<div class="results">${p.options.map((o,i)=>{
+  const pct=p.total?Math.round(o.n*100/p.total):0;
+  return `<div class="result"><div class="resulttop"><strong>${esc(o.label)} ${p.myVote?.choice===i?'<small>내 선택</small>':''}</strong><span>${o.n}표 · <b>${pct}%</b></span></div><div class="track"><i style="width:${pct}%"></i></div></div>`;
+ }).join('')}</div>`;
+}
+function reasonComposer(vote){
+ if(!vote||vote.reason===null||(vote.reason&&!editingReason))return '';
+ const editActions=editingReason?'<button type="button" class="txt muted" data-act="erase">이유 삭제</button><button type="button" class="txt" data-act="cancel-reason">취소</button>':'';
+ return `<form id="reasonform"><label for="reason">내가 고른 이유 <small>선택</small></label><p class="hint" id="reason-visibility">남긴 이유는 누구나 볼 수 있어요.</p><textarea id="reason" required maxlength="80" rows="2" aria-describedby="reason-visibility" placeholder="왜 이 답을 골랐나요? (80자 이내)">${esc(vote.reason)}</textarea><div class="actions">${editActions}<button class="primary">${editingReason?'수정 저장':'한 줄 남기기'}</button></div></form>`;
+}
+function publicReasons(p){
+ const groups=p.options.map((option,index)=>{
+  if(!option.reasons.length)return '';
+  return `<div class="result reason-group"><h3>${esc(option.label)}</h3><div class="reason-entries">${reasonRows(option,index)}</div></div>`;
+ }).join('');
+ if(!groups)return '';
+ const edit=p.myVote?.reason&&!editingReason?'<button class="txt" data-act="edit-reason">내 이유 수정</button>':'';
+ return `<section aria-labelledby="public-reasons"><div class="subtitle"><h2 id="public-reasons">선택한 이유</h2>${edit}</div><div class="results">${groups}</div></section>`;
 }
 function renderDetail(){
  const p=current;
  app.className='narrow';
- const show=results||p.myVote;
  const ownerTools=p.owner?'<button class="txt muted" data-act="remove">내 질문 내리기</button>':'<button class="txt muted" data-act="report" data-subject="0">질문 신고</button>';
- const content=p.locked?`<div class="locked">${ico('lock',28)}<h2>스포일러가 포함된 질문이에요</h2><button class="primary" data-act="reveal">내용 보기</button></div>`:`<h1>${esc(p.title)}</h1><div class="detailstats">${stats(p)}</div>
- ${show?`<div class="subtitle"><h2>투표 결과</h2>${!p.myVote?'<button class="txt" data-act="votemode">나도 투표하기</button>':''}</div>${!p.total?'<p class="hint">아직 첫 표를 기다리고 있어요.</p>':''}<div class="results">${p.options.map((o,i)=>{const pct=p.total?Math.round(o.n*100/p.total):0;return `<div class="result"><div class="resulttop"><strong>${esc(o.label)} ${p.myVote?.choice===i?'<small>내 선택</small>':''}</strong><span>${o.n}표 · <b>${pct}%</b></span></div><div class="track"><i style="width:${pct}%"></i></div>${reasonRows(o,i)}</div>`}).join('')}</div>${p.myVote&&p.myVote.reason!==null?`<form id="reasonform"><label for="reason">내가 고른 이유 <small>선택</small></label><textarea id="reason" maxlength="80" rows="2" placeholder="왜 이 답을 골랐나요? (80자 이내)">${esc(p.myVote.reason)}</textarea><div class="actions">${p.myVote.reason?'<button type="button" class="txt muted" data-act="erase">이유 삭제</button>':''}<button class="primary">${p.myVote.reason?'수정 저장':'한 줄 남기기'}</button></div></form>`:''}`:`<div class="choices">${p.options.map((o,i)=>`<button class="choice" data-act="vote" data-i="${i}"><span class="radio"></span>${esc(o.label)}</button>`).join('')}</div><button class="resultlink" data-act="results">${ico('eye',16)} 결과만 보기</button>`}`;
+ const content=p.locked?`<div class="locked">${ico('lock',28)}<h2>스포일러가 포함된 질문이에요</h2><button class="primary" data-act="reveal">내용 보기</button></div>`:`<h1>${esc(p.title)}</h1><div class="detailstats">${stats(p)}</div>${voteControls(p)}${reasonComposer(p.myVote)}${publicReasons(p)}`;
  const other=polls.find(x=>x.id!==p.id&&x.series===p.series);
  app.innerHTML=`${topLink(p.series)}<article class="sheet">${cover(p.series,'detailart')}<div class="inner"><div class="between">${tag(p.series)}<button class="iconbtn" data-act="share" aria-label="링크 복사">${ico('share')}</button></div>${content}<div class="bottomtools">${ownerTools}<button class="txt" data-act="share">링크 복사</button></div></div></article><div class="after"><a class="primary" href="/new?series=${p.series}">이 작품에 질문하기 ＋</a>${other?`<a class="nextpoll" href="/p/${other.id}"><small>같은 작품의 다른 질문</small><strong>${esc(other.title)} ${ico('arrow',16)}</strong></a>`:''}</div>`;
 }
@@ -203,8 +224,26 @@ app.addEventListener('click',e=>{
  if(a==='choosework'){chooseWork(workResults[i]);document.querySelector('#title').focus();return;}
  if(a==='add'){document.querySelector('#options').insertAdjacentHTML('beforeend',addOption(document.querySelectorAll('.optionrow').length+1));syncOptions();document.querySelector('.optionrow:last-child input').focus();return;}
  if(a==='drop'){btn.closest('.optionrow').remove();syncOptions();return;}
- if(a==='more'){expanded.has(i)?expanded.delete(i):expanded.add(i);renderDetail();return;}
- if(a==='results'||a==='votemode'){results=a==='results';renderDetail();return;}
+ if(a==='more'){
+  if(expanded.has(i))expanded.delete(i);else expanded.add(i);
+  const entries=btn.closest('.reason-entries');
+  entries.innerHTML=reasonRows(current.options[i],i);
+  entries.querySelector('[data-act="more"]').focus({preventScroll:true});
+  return;
+ }
+ if(a==='edit-reason'||a==='cancel-reason'){
+  if(busy)return;
+  editingReason=a==='edit-reason';
+  renderDetail();
+  document.querySelector(editingReason?'#reason':'[data-act="edit-reason"]').focus();
+  return;
+ }
+ if(a==='results'||a==='votemode'){
+  results=a==='results';
+  renderDetail();
+  document.querySelector(results?'[data-act="votemode"]':'.choice')?.focus();
+  return;
+ }
  if(a==='remove'||a==='report'){
   if(!busy)openConfirmation(btn);
   return;
@@ -213,12 +252,20 @@ app.addEventListener('click',e=>{
   if(a==='reveal'){revealed=true;await loadDetail(current.id);}
   if(a==='vote'){await post('vote',{choice:i});await loadDetail(current.id);}
   if(a==='share'){try{await navigator.clipboard.writeText(location.href);toast('링크를 복사했어요.');}catch{window.prompt('이 링크를 복사하세요.',location.href);}}
-  if(a==='erase'){await post('reason',{reason:''});await loadDetail(current.id);toast('이유를 삭제했어요.');}
+  if(a==='erase'){await post('reason',{reason:''});editingReason=false;await loadDetail(current.id);toast('이유를 삭제했어요.');}
  });
 });
 app.addEventListener('submit',e=>{
  e.preventDefault();run(async()=>{
-  if(e.target.id==='reasonform'){await post('reason',{reason:document.querySelector('#reason').value});await loadDetail(current.id);toast('저장했어요.');}
+  if(e.target.id==='reasonform'){
+   const reason=document.querySelector('#reason').value.trim();
+   if(!reason)throw Error('이유를 입력해 주세요.');
+   await post('reason',{reason});
+   editingReason=false;
+   await loadDetail(current.id);
+   document.querySelector('[data-act="edit-reason"]')?.focus({preventScroll:true});
+   toast('이유를 저장했어요.');
+  }
   if(e.target.id==='newpoll'){
    const options=[...document.querySelectorAll('.optionrow input')].map(x=>x.value.trim());
    if(new Set(options).size!==options.length)throw Error('선택지는 서로 다르게 입력해 주세요.');
