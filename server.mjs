@@ -40,7 +40,7 @@ async function moderation(){
   : statement('UPDATE polls SET hidden=1 WHERE id=?',report.poll);
  await batch([hide,statement('UPDATE reports SET done=1 WHERE poll=? AND subject=?',report.poll,report.subject)]);
 }
-const template=readFileSync(join(root,'public/index.html'),'utf8');
+const template=readFileSync(new URL('./index.template.html',import.meta.url),'utf8');
 const safe=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const err=(status,msg)=>Object.assign(Error(msg),{status});
 const json=(res,data,status=200)=>{res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});res.end(JSON.stringify(data));};

@@ -2,7 +2,7 @@
 세 작품의 애니 질문에 비회원으로 투표하고, 선택한 이유를 나누는 모바일 웹.
 
 ## 실행
-Node.js 22.13 이상에서 `npm start`. 기본 주소는 http://127.0.0.1:4387 이다. HOST와 PORT 환경 변수로 변경한다. 투표·이유·질문은 서버의 data/pickcut.sqlite에 보관한다. PICKCUT_DATA로 경로를 지정할 수 있다. HTTPS 배포에서는 PICKCUT_HTTPS=1을 설정한다.
+Node.js 24에서 `npm start`. 기본 주소는 http://127.0.0.1:4387 이다. HOST와 PORT 환경 변수로 변경한다. 투표·이유·질문은 서버의 data/pickcut.sqlite에 보관한다. PICKCUT_DATA로 경로를 지정할 수 있다. HTTPS 배포에서는 PICKCUT_HTTPS=1을 설정한다.
 
 신고 목록은 `node server.mjs reports`, 신고 대상 숨김은 `node server.mjs hide 신고번호`로 처리한다. 브라우저 식별 쿠키가 바뀌면 이전 익명 작성 권한을 복구할 수 없다. 스레드 계정을 연결할 필요는 없다.
 
