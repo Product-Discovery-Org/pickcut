@@ -89,5 +89,12 @@
 .confirm-actions button { min-height: 44px; padding: 0 16px; border-radius: 8px; font-size: 14px; font-weight: 750; }
 .confirm-cancel { border: 1px solid var(--line); background: white; }
 .confirm-cancel:hover { background: #f0eeea; }
-.confirm-remove { background: #a02732; color: white; }
-.confirm-remove:hover { background: #86202a; }
+.confirm-submit { background: #a02732; color: white; }
+.confirm-submit:hover { background: #86202a; }
+select.sort {
+  width: auto;
+  min-height: 44px;
+  padding: 6px 9px;
+  border-color: var(--line);
+  background: white;
+}

@@ -46,13 +46,29 @@ function hero(){
 function pollCard(p){
  return `<a class="pollcard" href="/p/${p.id}">${cover(p.series,'cardart')}<div class="cardbody">${tag(p.series)}<h3>${p.spoiler?ico('lock',16)+' ':''}${esc(p.title)}</h3><div class="cardfoot">${stats(p)}<span class="openarrow">${ico('arrow',17)}</span></div></div></a>`;
 }
+function listingHref(series,sort){
+ const params=new URLSearchParams();
+ if(series && series!=='all')params.set('series',series);
+ if(sort==='popular')params.set('sort','popular');
+ return params.size?'/?'+params:'/';
+}
 function home(){
- const selected=work(new URL(location.href).searchParams.get('series'))?.id||'all';
+ const {searchParams}=new URL(location.href);
+ const selected=work(searchParams.get('series'))?.id||'all';
+ const sort=searchParams.get('sort');
  const visible=polls.filter(p=>selected==='all'||p.series===selected);
+ if(sort==='popular')visible.sort((a,b)=>b.total-a.total);
  document.querySelector('.make').href=selected==='all'?'/new':'/new?series='+selected;
  app.className='wrap';
- app.innerHTML=`<div id="feature">${hero()}</div><section class="collection"><div class="sectionhead"><div class="heading"><span class="sectionicon">${ico('layers',21)}</span><h2>팬 투표</h2><span class="count">${visible.length}</span></div><span class="sort">최신순</span></div><div class="tabs" aria-label="작품 선택">${[{id:'all',name:'전체'},...works].map(s=>`<a class="tab ${s.id===selected?'active':''}" ${s.id===selected?'aria-current="page"':''} href="${s.id==='all'?'/':'/?series='+s.id}">${s.id==='all'?'':mark(s.id)}${esc(s.name)}</a>`).join('')}</div><div class="grid">${visible.map(pollCard).join('')}</div></section>`;
+ app.innerHTML=`<div id="feature">${hero()}</div><section class="collection"><div class="sectionhead"><div class="heading"><span class="sectionicon">${ico('layers',21)}</span><h2>팬 투표</h2><span class="count">${visible.length}</span></div><select class="sort" id="poll-sort" aria-label="질문 정렬"><option value="recent">최근 등록순</option><option value="popular" ${sort==='popular'?'selected':''}>투표 많은 순</option></select></div><div class="tabs" aria-label="작품 선택">${[{id:'all',name:'전체'},...works].map(s=>`<a class="tab ${s.id===selected?'active':''}" ${s.id===selected?'aria-current="page"':''} href="${esc(listingHref(s.id,sort))}">${s.id==='all'?'':mark(s.id)}${esc(s.name)}</a>`).join('')}</div><div class="grid">${visible.map(pollCard).join('')}</div></section>`;
 }
+app.addEventListener('change',event=>{
+ if(event.target.id!=='poll-sort')return;
+ const series=new URL(location.href).searchParams.get('series');
+ history.replaceState(null,'',listingHref(series,event.target.value));
+ home();
+ document.querySelector('#poll-sort').focus({preventScroll:true});
+});
 function topLink(id){return '<a class="back" href="/?series='+id+'">'+ico('back',15)+' '+esc(work(id).name)+' 질문 목록</a>';}
 function reasonRows(o,i){
  const items=expanded.has(i)?o.reasons:o.reasons.slice(0,2);
@@ -131,31 +147,54 @@ async function run(task){
  if(busy)return;busy=true;try{await task();}catch(e){toast(e.message);}finally{busy=false;}
 }
 const post=(action,data)=>api('/api/polls/'+current.id+'/'+action,data);
-const removeDialog=document.querySelector('#remove-question');
-const removeError=removeDialog.querySelector('.confirm-error');
-const removeButtons=[...removeDialog.querySelectorAll('button')];
-let removingQuestion=false;
-removeDialog.addEventListener('cancel',event=>{
- if(removingQuestion)event.preventDefault();
+const confirmDialog=document.querySelector('#confirm-action');
+const confirmError=confirmDialog.querySelector('.confirm-error');
+const confirmButton=confirmDialog.querySelector('.confirm-submit');
+const confirmButtons=[...confirmDialog.querySelectorAll('button')];
+let confirmation;
+let confirming=false;
+function openConfirmation(trigger){
+ const action=trigger.dataset.act;
+ const subject=Number(trigger.dataset.subject||0);
+ const remove=action==='remove';
+ const reportHeading=subject?'이 이유를 신고할까요?':'이 질문을 신고할까요?';
+ confirmation={action,subject,label:remove?'질문 내리기':'신고하기'};
+ confirmDialog.querySelector('#confirm-heading').textContent=remove?'이 질문을 내릴까요?':reportHeading;
+ confirmDialog.querySelector('#confirm-description').textContent=remove
+  ?'질문 목록에서 사라지고, 공유한 링크로도 열 수 없어요.'
+  :'운영자에게 신고를 보내 검토를 요청해요.';
+ confirmError.textContent='';
+ confirmButton.textContent=confirmation.label;
+ confirmDialog.addEventListener('close',()=>trigger.focus(),{once:true});
+ confirmDialog.showModal();
+}
+confirmDialog.addEventListener('cancel',event=>{
+ if(confirming)event.preventDefault();
 });
-removeDialog.addEventListener('submit',async event=>{
- if(event.submitter?.value!=='remove')return;
+confirmDialog.addEventListener('submit',async event=>{
+ if(event.submitter?.value!=='confirm')return;
  event.preventDefault();
- if(removingQuestion)return;
- removingQuestion=true;
- removeError.textContent='';
- removeButtons.forEach(button=>{button.disabled=true;});
- event.submitter.textContent='내리는 중…';
+ if(confirming)return;
+ const {action,subject,label}=confirmation;
+ confirming=true;
+ confirmError.textContent='';
+ confirmButtons.forEach(button=>{button.disabled=true;});
+ confirmButton.textContent=action==='remove'?'내리는 중…':'신고하는 중…';
  try{
-  await post('remove',{});
-  location.assign('/?series='+current.series);
+  await post(action,action==='report'?{subject}:{});
+  if(action==='remove'){
+   location.assign(listingHref(current.series));
+   return;
+  }
+  confirmDialog.close();
+  toast('신고를 접수했어요.');
  }catch(error){
-  removeError.textContent=error.message;
-  removingQuestion=false;
-  removeButtons.forEach(button=>{button.disabled=false;});
-  event.submitter.textContent='질문 내리기';
-  event.submitter.focus();
+  confirmError.textContent=error.message;
  }
+ confirming=false;
+ confirmButtons.forEach(button=>{button.disabled=false;});
+ confirmButton.textContent=label;
+ if(confirmDialog.open)confirmButton.focus();
 });
 app.addEventListener('click',e=>{
  const btn=e.target.closest('button[data-act]');if(!btn)return;
@@ -166,18 +205,14 @@ app.addEventListener('click',e=>{
  if(a==='drop'){btn.closest('.optionrow').remove();syncOptions();return;}
  if(a==='more'){expanded.has(i)?expanded.delete(i):expanded.add(i);renderDetail();return;}
  if(a==='results'||a==='votemode'){results=a==='results';renderDetail();return;}
- if(a==='remove'){
-  if(busy)return;
-  removeError.textContent='';
-  removeDialog.addEventListener('close',()=>btn.focus(),{once:true});
-  removeDialog.showModal();
+ if(a==='remove'||a==='report'){
+  if(!busy)openConfirmation(btn);
   return;
  }
  run(async()=>{
   if(a==='reveal'){revealed=true;await loadDetail(current.id);}
   if(a==='vote'){await post('vote',{choice:i});await loadDetail(current.id);}
   if(a==='share'){try{await navigator.clipboard.writeText(location.href);toast('링크를 복사했어요.');}catch{window.prompt('이 링크를 복사하세요.',location.href);}}
-  if(a==='report'&&confirm('이 내용을 운영자에게 신고할까요?')){await post('report',{subject:Number(btn.dataset.subject)});toast('신고를 접수했어요.');}
   if(a==='erase'){await post('reason',{reason:''});await loadDetail(current.id);toast('이유를 삭제했어요.');}
  });
 });
