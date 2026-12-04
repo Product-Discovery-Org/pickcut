@@ -1,7 +1,9 @@
+export const CLUB_TITLE = '역시 내 청춘 러브코메디는 잘못됐다.';
+
 export const series = [
   {id:'slayer',name:'귀멸의 칼날',en:'DEMON SLAYER'},
   {id:'frieren',name:'장송의 프리렌',en:'FRIEREN'},
-  {id:'club',name:'내청코',en:'MY TEEN ROMANTIC COMEDY'}
+  {id:'club',name:CLUB_TITLE,en:'MY TEEN ROMANTIC COMEDY'}
 ];
 export const seed = [
   ['breath','slayer','극장 큰 화면에서 호흡 연출 딱 하나만 다시 본다면?', ['물의 호흡','번개의 호흡','화염의 호흡','소리의 호흡']],

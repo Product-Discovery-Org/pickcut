@@ -35,6 +35,7 @@ export async function openDatabase(dataDir) {
   await db.batch([
     ...schema,
     ...series.map(work=>statement('INSERT OR IGNORE INTO works(id,name,name_key) VALUES(?,?,?)',work.id,work.name,keyOf(work.name))),
+    ...series.map(work=>statement('UPDATE works SET name=? WHERE id=? AND name<>?',work.name,work.id,work.name)),
     ...anchors.filter(a=>a.local).map(a=>statement(
       'INSERT OR IGNORE INTO catalog_works(catalog_id,work_id) SELECT ?,id FROM works WHERE id=?',a.id,a.local)),
     ...seed.map(([id,work,title,options],index)=>statement(

@@ -1,12 +1,13 @@
 import { tmdbCandidates, matchTmdb, matchSpecials, seasonSpecials } from './tmdb-catalog.mjs';
 import koreanTitles from './catalog/korean-titles.json' with { type: 'json' };
+import { CLUB_TITLE } from './seed.mjs';
 export const keyOf = text => text.normalize('NFKC').toLowerCase().replace(/\s+/gu, '');
 export const anchors = [
  {id:191656,name:'학생회에도 구멍은 있다!',aliases:['학생회에도 구멍은 있다','학생회에도 빈틈이 있다','학생회에도 빈틈은 있다'],search:'Seitokai ni mo Ana wa Aru!'},
  {id:16498,name:'진격의 거인',aliases:['진격거','Attack on Titan','Shingeki no Kyojin','AoT'],search:'Shingeki no Kyojin'},
  {id:101922,name:'귀멸의 칼날',aliases:['귀칼','Demon Slayer'],search:'Kimetsu no Yaiba',local:'slayer'},
  {id:154587,name:'장송의 프리렌',aliases:['프리렌','Frieren'],search:'Sousou no Frieren',local:'frieren'},
- {id:14813,name:'역시 내 청춘 러브코메디는 잘못됐다.',aliases:['내청코','역내청','역시 내 청춘 러브코메디는 잘못됐다','내 청춘 러브코미디는 잘못되었다','Oregairu'],search:'Yahari Ore no Seishun Love Come wa Machigatteiru',local:'club'},
+ {id:14813,name:CLUB_TITLE,aliases:['내청코','역내청','역시 내 청춘 러브코메디는 잘못됐다','내 청춘 러브코미디는 잘못되었다','Oregairu'],search:'Yahari Ore no Seishun Love Come wa Machigatteiru',local:'club'},
  {id:21,name:'원피스',aliases:['One Piece'],search:'ONE PIECE'},
  {id:20464,name:'하이큐!!',aliases:['하이큐','Haikyuu'],search:'Haikyuu!!'},
  {id:20,name:'나루토',aliases:['Naruto'],search:'Naruto'}
