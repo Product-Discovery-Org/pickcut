@@ -32,8 +32,7 @@ app.addEventListener('error', event => {
  image.remove();
 }, true);
 
-const mark=id=>'<i class="dot '+id+'"></i>';
-const tag=id=>'<span class="tag '+id+'">'+mark(id)+esc(work(id).name)+'</span>';
+const workLabel=id=>'<span class="work-label">'+esc(work(id).name)+'</span>';
 const stats=p=>'<span class="stats">'+ico('vote',14)+' '+p.total+'표 <b>·</b> '+ico('chat',14)+' 이유 '+p.reasons+'</span>';
 const spotlight=['breath','travel','advice'];
 function hero(){
@@ -44,7 +43,7 @@ function hero(){
  return `<section class="hero ${p.series}" aria-label="에디터 추천 질문">${cover(p.series,'heroart')}<div class="shade"></div><div class="herotext"><span class="picklabel">${ico('star',15)} 에디터 픽</span><span class="herowork">${esc(work(p.series).name)}</span><h1>${esc(p.title)}</h1><a class="herocta" href="/p/${p.id}">투표하러 가기 ${ico('arrow',16)}</a></div><div class="slider"><button data-act="prev" aria-label="이전 추천 질문">${ico('back',15)}</button><span>${String(slide+1).padStart(2,'0')} / ${String(list.length).padStart(2,'0')}</span><button data-act="next" aria-label="다음 추천 질문">${ico('next',15)}</button></div></section>`;
 }
 function pollCard(p){
- return `<a class="pollcard" href="/p/${p.id}">${cover(p.series,'cardart')}<div class="cardbody">${tag(p.series)}<h3>${p.spoiler?ico('lock',16)+' ':''}${esc(p.title)}</h3><div class="cardfoot">${stats(p)}<span class="openarrow">${ico('arrow',17)}</span></div></div></a>`;
+ return `<a class="pollcard" href="/p/${p.id}">${cover(p.series,'cardart')}<div class="cardbody">${workLabel(p.series)}<h3>${p.spoiler?ico('lock',16)+' ':''}${esc(p.title)}</h3><div class="cardfoot">${stats(p)}<span class="openarrow">${ico('arrow',17)}</span></div></div></a>`;
 }
 function listingHref(series,sort){
  const params=new URLSearchParams();
@@ -60,14 +59,38 @@ function home(){
  if(sort==='popular')visible.sort((a,b)=>b.total-a.total);
  document.querySelector('.make').href=selected==='all'?'/new':'/new?series='+selected;
  app.className='wrap';
- app.innerHTML=`<div id="feature">${hero()}</div><section class="collection"><div class="sectionhead"><div class="heading"><span class="sectionicon">${ico('layers',21)}</span><h2>팬 투표</h2><span class="count">${visible.length}</span></div><select class="sort" id="poll-sort" aria-label="질문 정렬"><option value="recent">최근 등록순</option><option value="popular" ${sort==='popular'?'selected':''}>투표 많은 순</option></select></div><div class="tabs" aria-label="작품 선택">${[{id:'all',name:'전체'},...works].map(s=>`<a class="tab ${s.id===selected?'active':''}" ${s.id===selected?'aria-current="page"':''} href="${esc(listingHref(s.id,sort))}">${s.id==='all'?'':mark(s.id)}${esc(s.name)}</a>`).join('')}</div><div class="grid">${visible.map(pollCard).join('')}</div></section>`;
+ const options=[{id:'all',name:'전체 작품'},...works].map(({id,name})=>
+  `<option value="${esc(id)}" ${id===selected?'selected':''}>${esc(name)}</option>`
+ ).join('');
+ app.innerHTML=`<div id="feature">${hero()}</div>
+  <section class="collection">
+   <div class="sectionhead">
+    <div class="heading"><span class="sectionicon">${ico('layers',21)}</span><h2>팬 투표</h2><span class="count">${visible.length}</span></div>
+   </div>
+   <div class="collection-filters">
+    <label class="filter-control">
+     <select id="poll-series" aria-label="작품 선택">${options}</select>${ico('next',15)}
+    </label>
+    <label class="filter-control">
+     <select id="poll-sort" aria-label="질문 정렬"><option value="recent">최근 등록순</option><option value="popular" ${sort==='popular'?'selected':''}>투표 많은 순</option></select>${ico('next',15)}
+    </label>
+   </div>
+   <div class="grid">${visible.map(pollCard).join('')}</div>
+  </section>`;
 }
 app.addEventListener('change',event=>{
- if(event.target.id!=='poll-sort')return;
- const series=new URL(location.href).searchParams.get('series');
- history.replaceState(null,'',listingHref(series,event.target.value));
+ const id=event.target.id;
+ if(id!=='poll-series'&&id!=='poll-sort')return;
+ const series=document.querySelector('#poll-series').value;
+ const sort=document.querySelector('#poll-sort').value;
+ const href=listingHref(series,sort);
+ if(id==='poll-series')history.pushState(null,'',href);
+ else history.replaceState(null,'',href);
  home();
- document.querySelector('#poll-sort').focus({preventScroll:true});
+ document.getElementById(id).focus({preventScroll:true});
+});
+window.addEventListener('popstate',()=>{
+ if(location.pathname==='/'&&document.querySelector('#poll-series'))home();
 });
 function topLink(id){return '<a class="back" href="/?series='+id+'">'+ico('back',15)+' '+esc(work(id).name)+' 질문 목록</a>';}
 function reasonRows(o,i){
@@ -103,7 +126,7 @@ function renderDetail(){
  const ownerTools=p.owner?'<button class="txt muted" data-act="remove">내 질문 내리기</button>':'<button class="txt muted" data-act="report" data-subject="0">질문 신고</button>';
  const content=p.locked?`<div class="locked">${ico('lock',28)}<h2>스포일러가 포함된 질문이에요</h2><button class="primary" data-act="reveal">내용 보기</button></div>`:`<h1>${esc(p.title)}</h1><div class="detailstats">${stats(p)}</div>${voteControls(p)}${reasonComposer(p.myVote)}${publicReasons(p)}`;
  const other=polls.find(x=>x.id!==p.id&&x.series===p.series);
- app.innerHTML=`${topLink(p.series)}<article class="sheet">${cover(p.series,'detailart')}<div class="inner"><div class="between">${tag(p.series)}<button class="iconbtn" data-act="share" aria-label="링크 복사">${ico('share')}</button></div>${content}<div class="bottomtools">${ownerTools}<button class="txt" data-act="share">링크 복사</button></div></div></article><div class="after"><a class="primary" href="/new?series=${p.series}">이 작품에 질문하기 ＋</a>${other?`<a class="nextpoll" href="/p/${other.id}"><small>같은 작품의 다른 질문</small><strong>${esc(other.title)} ${ico('arrow',16)}</strong></a>`:''}</div>`;
+ app.innerHTML=`${topLink(p.series)}<article class="sheet">${cover(p.series,'detailart')}<div class="inner"><div class="between">${workLabel(p.series)}<button class="iconbtn" data-act="share" aria-label="링크 복사">${ico('share')}</button></div>${content}<div class="bottomtools">${ownerTools}<button class="txt" data-act="share">링크 복사</button></div></div></article><div class="after"><a class="primary" href="/new?series=${p.series}">이 작품에 질문하기 ＋</a>${other?`<a class="nextpoll" href="/p/${other.id}"><small>같은 작품의 다른 질문</small><strong>${esc(other.title)} ${ico('arrow',16)}</strong></a>`:''}</div>`;
 }
 async function loadDetail(id){
  current=await api('/api/polls/'+id+(revealed?'?reveal=1':''));renderDetail();
