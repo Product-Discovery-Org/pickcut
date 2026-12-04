@@ -4,7 +4,8 @@
   "functions": {
     "api/pickcut.mjs": {
       "includeFiles": "{index.template.html,public/art/*.webp}",
-      "maxDuration": 30
+      "maxDuration": 30,
+      "excludeFiles": "{data/**,.env*,.vercel/**}"
     }
   },
   "rewrites": [
