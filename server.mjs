@@ -79,18 +79,27 @@ async function detail(p,visitor,reveal){
  ]);
  return {...base,title:p.title,options:JSON.parse(p.options).map((label,i)=>({label,n:votes.find(v=>v.choice===i)?.n||0,reasons:reasons.filter(r=>r.choice===i)})),myVote:myVote||null};
 }
-const coverById = new Map(series.map(({id})=>[id,'/art/'+id+'.webp']).filter(([,file])=>existsSync(join(root,'public',file))));
+const workArt=suffix=>new Map(
+ series.map(({id})=>[id,'/art/'+id+suffix+'.webp']).filter(([,file])=>existsSync(join(root,'public',file)))
+);
+const coverById=workArt('');
+const cardCoverById=workArt('-card');
 const shareArtById = new Map(series.map(({id})=>[id,'/social/'+id+'.jpg']).filter(([,file])=>existsSync(join(root,'public',file))));
 const files = {
  '/app.js':'application/javascript', '/style.css':'text/css', '/logo.svg':'image/svg+xml', '/tmdb.svg':'image/svg+xml',
- ...Object.fromEntries([...coverById.values()].map(file=>[file,'image/webp'])),
+ ...Object.fromEntries([...coverById.values(),...cardCoverById.values()].map(file=>[file,'image/webp'])),
  ...Object.fromEntries([...shareArtById.values()].map(file=>[file,'image/jpeg']))
 };
 const visibleWorks = `SELECT id,name,c.catalog_id AS catalogId,c.cover AS remoteCover FROM works LEFT JOIN catalog_works c ON c.work_id=works.id
  WHERE id IN (SELECT series FROM polls WHERE hidden=0) OR id IN (${series.map(()=>'?').join(',')})
  ORDER BY works.rowid`;
 async function listWorks(){
- return (await rows(visibleWorks,...series.map(entry=>entry.id))).map(entry=>({...entry, en:series.find(s=>s.id===entry.id)?.en, cover:coverById.get(entry.id) ?? entry.remoteCover ?? null}));
+ return (await rows(visibleWorks,...series.map(entry=>entry.id))).map(entry=>({
+  ...entry,
+  en:series.find(s=>s.id===entry.id)?.en,
+  cover:coverById.get(entry.id)??entry.remoteCover??null,
+  cardCover:cardCoverById.get(entry.id)
+ }));
 }
 async function handle(req,res){
  const u=new URL(req.url,'http://localhost');
