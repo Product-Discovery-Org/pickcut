@@ -15,6 +15,7 @@ async function api(path,data){
 let works=[],polls=[],current,results=false,revealed=false,editingReason=false;
 const expanded=new Set();
 const work=id=>works.find(s=>s.id===id);
+const catalogCoverFolder='https://s4.anilist.co/file/anilistcdn/media/anime/cover/';
 function cover(id, placement, currentSlide=false) {
  const item = work(id);
  const signature = Array.from(id).reduce((hash, ch) => (hash * 31 + ch.codePointAt(0)) >>> 0, 0);
@@ -22,7 +23,11 @@ function cover(id, placement, currentSlide=false) {
  const imageUrl=(placement==='cardart'&&item.cardCover)||item.cover||item.cardCover;
  const isPoster=imageUrl&&imageUrl===item.remoteCover;
  const imageHint=placement==='cardart'?'loading="lazy"':placement==='heroart'?`fetchpriority="${currentSlide?'high':'low'}"`:'';
- const imageAttrs = `src="${esc(imageUrl)}" alt="" ${imageHint}`;
+ const fullSizeCover=placement==='cardart'&&isPoster&&imageUrl.startsWith(catalogCoverFolder+'medium/')
+  ?imageUrl.replace('/cover/medium/','/cover/large/')
+  :imageUrl;
+ const fallback=fullSizeCover!==imageUrl?` data-fallback-src="${esc(imageUrl)}"`:'';
+ const imageAttrs = `src="${esc(fullSizeCover)}" alt="" ${imageHint}${fallback}`;
  const backdrop = isPoster && placement !== 'cardart' ? `<img class="poster-backdrop" ${imageAttrs}>` : '';
  const photo = imageUrl ? `<img ${isPoster ? 'class="poster-image" ' : ''}${imageAttrs}>` : '';
  const picture=placement==='heroart'&&item.cardCover
@@ -33,6 +38,12 @@ function cover(id, placement, currentSlide=false) {
 app.addEventListener('error', event => {
  const image = event.target;
  if (!(image instanceof HTMLImageElement) || !image.closest('.cover')) return;
+ const fallback=image.dataset.fallbackSrc;
+ if (fallback) {
+  delete image.dataset.fallbackSrc;
+  image.src=fallback;
+  return;
+ }
  if (image.classList.contains('poster-image')) image.parentElement.querySelector('.poster-backdrop')?.remove();
  image.remove();
 }, true);

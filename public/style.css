@@ -179,9 +179,7 @@
   --card-shade-top: #101828bd;
   position: relative;
   isolation: isolate;
-  container-type: inline-size;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) min(53%, 200px);
   grid-template-rows: minmax(148px, 1fr) auto;
   min-width: 0;
   min-height: 272px;
@@ -195,27 +193,19 @@
 .cover.cardart { position: absolute; inset: 0; z-index: -1; }
 .cardart .cover-title { display: none; }
 .cardart > img { object-position: center 33%; }
-.cover.cardart.poster-cover:has(.poster-image) {
-  grid-area: 1 / 1 / 2 / -1;
-  position: relative;
-  inset: auto;
-  z-index: auto;
-  padding: 0;
-  background: radial-gradient(ellipse at 50% 25%, #3a465d, #1b2537 78%);
-}
 .cardart.poster-cover .poster-image {
   inset: 0;
   transform: none;
   width: 100%;
   height: 100%;
   max-width: none;
-  object-position: center;
+  object-fit: cover;
+  object-position: center 68%;
   border-radius: 0;
   box-shadow: none;
 }
-.cardart.poster-cover:has(.poster-image)::before { display: none; }
 .cardbody {
-  grid-area: 2 / 1 / 3 / -1;
+  grid-row: 2;
   position: relative;
   padding: 4px 15px 10px;
   background: linear-gradient(var(--card-shade-top), #101828 94%);
@@ -228,11 +218,7 @@
   background: linear-gradient(transparent, var(--card-shade-top));
   pointer-events: none;
 }
-.cardart.poster-cover:has(.poster-image) + .cardbody { background: #101828; }
-.cardart.poster-cover:has(.poster-image) + .cardbody::before {
-  height: 24px;
-  background: linear-gradient(transparent, #101828);
-}
+.cardart.poster-cover + .cardbody::before { height: 28px; }
 .cardbody .work-label {
   display: block;
   color: var(--butter);
@@ -246,23 +232,6 @@
   font-weight: 750;
   line-height: 1.38;
   letter-spacing: -.04em;
-}
-@container (min-width: 296px) {
-  .cover.cardart.poster-cover:has(.poster-image) {
-    grid-area: 1 / 2 / -1 / -1;
-    background: #1b2537;
-  }
-  .cardart.poster-cover:has(.poster-image) + .cardbody {
-    grid-area: 1 / 1 / -1 / 2;
-    display: grid;
-    grid-template-rows: 1fr auto auto 1fr auto;
-    padding: 10px 12px 10px 15px;
-    background: linear-gradient(155deg, #1b2537, #101828 83%);
-  }
-  .cardart.poster-cover:has(.poster-image) + .cardbody::before { display: none; }
-  .cardart.poster-cover:has(.poster-image) + .cardbody .work-label { grid-row: 2; }
-  .cardart.poster-cover:has(.poster-image) + .cardbody h3 { grid-row: 3; }
-  .cardart.poster-cover:has(.poster-image) + .cardbody .cardfoot { grid-row: 5; }
 }
 .cardfoot {
   display: flex;
