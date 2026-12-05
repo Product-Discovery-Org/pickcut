@@ -23,7 +23,7 @@ function cover(id, placement, currentSlide=false) {
  const isPoster=imageUrl&&imageUrl===item.remoteCover;
  const imageHint=placement==='cardart'?'loading="lazy"':placement==='heroart'?`fetchpriority="${currentSlide?'high':'low'}"`:'';
  const imageAttrs = `src="${esc(imageUrl)}" alt="" ${imageHint}`;
- const backdrop = isPoster ? `<img class="poster-backdrop" ${imageAttrs}>` : '';
+ const backdrop = isPoster && placement !== 'cardart' ? `<img class="poster-backdrop" ${imageAttrs}>` : '';
  const photo = imageUrl ? `<img ${isPoster ? 'class="poster-image" ' : ''}${imageAttrs}>` : '';
  const picture=placement==='heroart'&&item.cardCover
   ?`<picture><source media="(max-width: 600px)" srcset="${esc(item.cardCover)}">${photo}</picture>`

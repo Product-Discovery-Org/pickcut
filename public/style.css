@@ -194,19 +194,30 @@
 .cover.cardart { position: absolute; inset: 0; z-index: -1; }
 .cardart .cover-title { display: none; }
 .cardart > img { object-position: center 33%; }
-.cardart.poster-cover .poster-backdrop {
-  filter: blur(18px) brightness(.76) saturate(.95);
+.pollcard:has(.cardart.poster-cover .poster-image) {
+  container-type: inline-size;
+  padding-top: 0;
+}
+.cover.cardart.poster-cover:has(.poster-image) {
+  position: relative;
+  inset: auto;
+  z-index: auto;
+  flex: 1 0 auto;
+  min-height: clamp(210px, 68cqw, 286px);
+  padding: 0;
+  background: radial-gradient(ellipse at 50% 25%, #3a465d, #1b2537 78%);
 }
 .cardart.poster-cover .poster-image {
-  inset: 0 5% auto auto;
+  inset: 0;
   transform: none;
+  width: 100%;
   height: 100%;
-  max-width: 68%;
-  object-position: right center;
+  max-width: none;
+  object-position: center;
   border-radius: 0;
   box-shadow: none;
-  mask-image: linear-gradient(90deg, transparent, #000 16%, #000 91%, transparent);
 }
+.cardart.poster-cover:has(.poster-image)::before { display: none; }
 .cardbody {
   position: relative;
   margin-top: auto;
@@ -220,6 +231,11 @@
   height: 52px;
   background: linear-gradient(transparent, var(--card-shade-top));
   pointer-events: none;
+}
+.cardart.poster-cover:has(.poster-image) + .cardbody { background: #101828; }
+.cardart.poster-cover:has(.poster-image) + .cardbody::before {
+  height: 24px;
+  background: linear-gradient(transparent, #101828);
 }
 .cardbody .work-label {
   display: block;
