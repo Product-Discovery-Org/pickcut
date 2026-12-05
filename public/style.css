@@ -194,12 +194,18 @@
 .cover.cardart { position: absolute; inset: 0; z-index: -1; }
 .cardart .cover-title { display: none; }
 .cardart > img { object-position: center 33%; }
+.cardart.poster-cover .poster-backdrop {
+  filter: blur(18px) brightness(.76) saturate(.95);
+}
 .cardart.poster-cover .poster-image {
-  inset: 10px auto auto 50%;
-  transform: translateX(-50%);
-  height: calc(var(--card-art-space) - 22px);
-  max-width: calc(100% - 20px);
-  object-position: center;
+  inset: 0 5% auto auto;
+  transform: none;
+  height: 100%;
+  max-width: 68%;
+  object-position: right center;
+  border-radius: 0;
+  box-shadow: none;
+  mask-image: linear-gradient(90deg, transparent, #000 16%, #000 91%, transparent);
 }
 .cardbody {
   position: relative;
@@ -215,7 +221,6 @@
   background: linear-gradient(transparent, var(--card-shade-top));
   pointer-events: none;
 }
-.cardart.poster-cover + .cardbody::before { height: 12px; }
 .cardbody .work-label {
   display: block;
   color: var(--butter);
