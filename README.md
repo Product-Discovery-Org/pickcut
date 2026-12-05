@@ -21,3 +21,6 @@ Node.js 24에서 `npm start`. 기본 주소는 http://127.0.0.1:4387 이다. HOS
 
 ## Vercel 배포
 Vercel은 조직 저장소의 `main`에 푸시하면 운영 환경을 자동 배포한다. Turso 데이터베이스의 `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`을 운영 환경에 연결한다. `TMDB_READ_ACCESS_TOKEN`도 운영 환경에 설정한다. 처음 요청에서 데이터베이스 테이블과 기본 질문 6개를 준비한다. 운영 질문과 투표는 Turso에 저장한다. 로컬 실행은 SQLite를 사용한다.
+
+## Google 검색 등록
+배포 후 Google Search Console에서 `pickcut.click` 도메인 소유권을 확인하고 `https://pickcut.click/sitemap.xml`을 제출한다. 사이트맵에는 홈과 공개 비스포일러 투표가 자동으로 들어간다. 숨김 상태의 투표는 제외되며, 스포일러 투표와 질문 만들기 화면은 `noindex`로 표시한다. `https://pickcut.click/robots.txt`에서도 사이트맵 위치를 안내한다.

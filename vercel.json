@@ -10,6 +10,14 @@
   },
   "rewrites": [
     {
+      "source": "/robots.txt",
+      "destination": "/api/pickcut?pickcutRoute=/robots.txt"
+    },
+    {
+      "source": "/sitemap.xml",
+      "destination": "/api/pickcut?pickcutRoute=/sitemap.xml"
+    },
+    {
       "source": "/",
       "destination": "/api/pickcut?pickcutRoute=/"
     },

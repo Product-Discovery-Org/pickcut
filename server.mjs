@@ -43,6 +43,7 @@ async function moderation(){
 const template=readFileSync(new URL('./index.template.html',import.meta.url),'utf8');
 const safe=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const publicSite=new URL('https://pickcut.click');
+const sitemapUrl=new URL('/sitemap.xml',publicSite).href;
 const siteDescription='가입 없이 투표하고, 고른 이유를 한 줄로 나눠요.';
 const homeIntro=`<section class="landing-intro" aria-labelledby="site-intro">
   <h1 id="site-intro">같은 애니, <span>다른 한 표.</span></h1>
@@ -101,12 +102,24 @@ async function listWorks(){
   cardCover:cardCoverById.get(entry.id)
  }));
 }
+async function sitemap(){
+ // Sitemap protocol allows 50,000 URLs, including the home page.
+ const polls=await rows('SELECT id FROM polls WHERE hidden=0 AND spoiler=0 ORDER BY created DESC,id LIMIT 49999');
+ const urls=[publicSite.href,...polls.map(({id})=>new URL('/p/'+encodeURIComponent(id),publicSite).href)];
+ return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(url=>`  <url><loc>${safe(url)}</loc></url>`).join('\n')}\n</urlset>\n`;
+}
 async function handle(req,res){
  const u=new URL(req.url,'http://localhost');
  const path=process.env.VERCEL && u.pathname==='/api/pickcut' ? u.searchParams.get('pickcutRoute') || u.pathname : u.pathname;
  const method=req.method;
  res.setHeader('X-Content-Type-Options','nosniff');
  if(files[path]&&method==='GET'){res.writeHead(200,{'Content-Type':files[path]});res.end(readFileSync(join(root,'public',path)));return;}
+ if((method==='GET'||method==='HEAD')&&(path==='/robots.txt'||path==='/sitemap.xml')){
+  const robots=path==='/robots.txt';
+  const content=robots?`User-agent: *\nAllow: /\nSitemap: ${sitemapUrl}\n`:await sitemap();
+  res.writeHead(200,{'Content-Type':`${robots?'text/plain':'application/xml'}; charset=utf-8`,'Cache-Control':'no-store'});
+  return res.end(method==='HEAD'?undefined:content);
+ }
  const visitor=identity(req,res);
  if(method!=='GET' && (req.headers['sec-fetch-site']==='cross-site'||(req.headers.origin && new URL(req.headers.origin).host!==req.headers.host)))throw err(403,'이 페이지에서 다시 시도해 주세요.');
  if(method==='GET'&&path==='/api/anime'){
@@ -186,10 +199,14 @@ async function handle(req,res){
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="같은 애니, 다른 한 표. 픽컷">`:'';
+  const publicUrl=safe(new URL(path,publicSite).href);
   const fields={
    TITLE:safe(title),
    DESCRIPTION:safe(description),
-   PUBLIC_URL:safe(new URL(path,publicSite).href),
+   PUBLIC_URL:publicUrl,
+   SEARCH_META:path==='/'||(p&&!p.spoiler)
+    ? `<link rel="canonical" href="${publicUrl}">`
+    : '<meta name="robots" content="noindex">',
    PREVIEW_IMAGE:image+imageDetails,
    INTRO:path==='/'?homeIntro:''
   };
