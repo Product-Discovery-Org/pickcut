@@ -3,6 +3,8 @@ const message=document.querySelector('#message');
 const url=new URL(location.href);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const icons={
+ play:'<path d="M8 5l12 7-12 7z" fill="currentColor" stroke="none"/>',
+ pause:'<path d="M9 5v14m6-14v14" stroke-width="2.8"/>',
  arrow:'<path d="M5 12h14m-6-6 6 6-6 6"/>',back:'<path d="m14 5-7 7 7 7"/>',next:'<path d="m9 5 7 7-7 7"/>',vote:'<path d="M4 20h16M6 16v-5m6 5V4m6 12V8"/>',chat:'<path d="M4 4h16v12H10l-5 4v-4H4z"/>',star:'<path d="m12 2 2.5 7L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-3z"/>',check:'<path d="m4 12 5 5L20 6"/>',share:'<path d="M12 15V3m-4 4 4-4 4 4M5 12v8h14v-8"/>',flag:'<path d="M5 21V4q4-3 8 0t7 0v9q-3 3-7 0t-8 0"/>',layers:'<path d="m12 3 9 5-9 5-9-5zM3 12l9 5 9-5M3 16l9 5 9-5"/>',eye:'<path d="M2 12q10-14 20 0-10 14-20 0z"/><circle cx="12" cy="12" r="3"/>',lock:'<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>'
 };
 const ico=(name,size=18)=>'<svg aria-hidden="true" width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+icons[name]+'</svg>';
@@ -12,7 +14,7 @@ async function api(path,data){
  const res=await fetch(path,data===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
  const value=await res.json();if(!res.ok)throw Error(value.error||'요청을 완료하지 못했어요.');return value;
 }
-let works=[],polls=[],current,slide=0,results=false,revealed=false,editingReason=false;
+let works=[],polls=[],current,results=false,revealed=false,editingReason=false;
 const expanded=new Set();
 const work=id=>works.find(s=>s.id===id);
 function cover(id, placement) {
@@ -40,28 +42,84 @@ function stats(p,detail=false){
  return `<span class="stats">${ico('vote',14)} ${p.total}표 <b>·</b> ${reasonLink}</span>`;
 }
 const spotlight=['breath','travel','advice'];
+const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
+const heroDelay=7000;
+let heroPolls=[],slide=0,heroTimer,heroHovered=false,heroPlaying=!reducedMotion.matches;
+const heroBanner=()=>app.querySelector('#feature .hero');
+const rotationLabel=()=>heroPlaying?'추천 자동 넘기기 일시 정지':'추천 자동 넘기기 시작';
+const slidePosition=()=>`${String(slide+1).padStart(2,'0')} / ${String(heroPolls.length).padStart(2,'0')}`;
+function heroCopy(p){
+ return `<span class="picklabel">${ico('star',15)} 에디터 픽</span>
+  <span class="herowork">${esc(work(p.series).name)}</span><h2>${esc(p.title)}</h2>`;
+}
 function hero(series){
- const list=spotlight.map(id=>polls.find(p=>p.id===id))
+ heroPolls=spotlight.map(id=>polls.find(p=>p.id===id))
   .filter(p=>p&&!p.spoiler&&(series==='all'||p.series===series));
- if(!list.length)return '';
- slide=(slide+list.length)%list.length;
- const p=list[slide];
- const slider=list.length>1?`<div class="slider">
+ if(!heroPolls.length)return '';
+ slide%=heroPolls.length;
+ const p=heroPolls[slide];
+ const rotation=heroPolls.length>1?`<button class="hero-rotation" type="button" data-act="rotation"
+  aria-label="${rotationLabel()}" title="${rotationLabel()}">${ico(heroPlaying?'pause':'play',18)}</button>`:'';
+ const slider=heroPolls.length>1?`<div class="slider">
   <button data-act="prev" aria-label="이전 추천 질문">${ico('back',15)}</button>
-  <span>${String(slide+1).padStart(2,'0')} / ${String(list.length).padStart(2,'0')}</span>
+  <span class="slide-position">${slidePosition()}</span>
   <button data-act="next" aria-label="다음 추천 질문">${ico('next',15)}</button>
  </div>`:'';
- return `<section class="hero ${p.series}" aria-label="에디터 추천 질문">
+ return `<section class="hero" aria-label="에디터 추천 질문"${rotation?' aria-roledescription="슬라이드 모음"':''}>
+  ${rotation}
   ${cover(p.series,'heroart')}<div class="shade"></div>
   <div class="herotext">
-   <span class="picklabel">${ico('star',15)} 에디터 픽</span>
-   <span class="herowork">${esc(work(p.series).name)}</span><h2>${esc(p.title)}</h2>
+   <div class="hero-copy" aria-live="${rotation&&heroPlaying?'off':'polite'}" aria-atomic="true">${heroCopy(p)}</div>
    <div class="heroactions">
     <a class="herocta" href="/p/${p.id}">투표하러 가기 ${ico('arrow',16)}</a>${slider}
    </div>
   </div>
  </section>`;
 }
+function advanceHero(offset){
+ const banner=heroBanner();
+ slide=(slide+offset+heroPolls.length)%heroPolls.length;
+ const poll=heroPolls[slide];
+ banner.querySelector('.heroart').outerHTML=cover(poll.series,'heroart');
+ banner.querySelector('.hero-copy').innerHTML=heroCopy(poll);
+ banner.querySelector('.herocta').href='/p/'+poll.id;
+ banner.querySelector('.slide-position').textContent=slidePosition();
+}
+function scheduleHero(){
+ clearTimeout(heroTimer);
+ if(!heroPlaying||heroPolls.length<2||heroHovered||document.hidden)return;
+ heroTimer=setTimeout(()=>{
+  advanceHero(1);
+  scheduleHero();
+ },heroDelay);
+}
+function setHeroPlaying(playing){
+ if(heroPlaying===playing)return;
+ heroPlaying=playing;
+ const control=app.querySelector('.hero-rotation');
+ if(control){
+  control.innerHTML=ico(heroPlaying?'pause':'play',18);
+  control.setAttribute('aria-label',rotationLabel());
+  control.title=rotationLabel();
+  heroBanner().querySelector('.hero-copy').setAttribute('aria-live',heroPlaying?'off':'polite');
+ }
+ scheduleHero();
+}
+function trackHeroPointer(event){
+ const banner=event.target.closest('.hero');
+ if(event.pointerType!=='mouse'||!banner||banner.contains(event.relatedTarget))return;
+ heroHovered=event.type==='pointerover';
+ scheduleHero();
+}
+app.addEventListener('pointerover',trackHeroPointer);
+app.addEventListener('pointerout',trackHeroPointer);
+app.addEventListener('focusin',event=>{
+ if(event.target.closest('.hero')&&event.target.matches(':focus-visible'))setHeroPlaying(false);
+});
+document.addEventListener('visibilitychange',scheduleHero);
+reducedMotion.addEventListener('change',event=>{
+ if(event.matches)setHeroPlaying(false);
+});
 function pollCard(p){
  return `<a class="pollcard" href="/p/${p.id}">${cover(p.series,'cardart')}<div class="cardbody">${workLabel(p.series)}<h3>${p.spoiler?ico('lock',16)+' ':''}${esc(p.title)}</h3><div class="cardfoot">${stats(p)}<span class="openarrow">${ico('arrow',17)}</span></div></div></a>`;
 }
@@ -100,6 +158,8 @@ function home(){
    </div>
    ${cards}
   </section>`;
+ heroHovered=matchMedia('(hover: hover)').matches&&Boolean(heroBanner()?.matches(':hover'));
+ scheduleHero();
 }
 app.addEventListener('change',event=>{
  const id=event.target.id;
@@ -289,7 +349,12 @@ confirmDialog.addEventListener('submit',async event=>{
 app.addEventListener('click',e=>{
  const btn=e.target.closest('button[data-act]');if(!btn)return;
  const a=btn.dataset.act,i=Number(btn.dataset.i);
- if(a==='prev'||a==='next'){slide+=a==='next'?1:-1;document.querySelector('#feature').innerHTML=hero(document.querySelector('#poll-series').value);document.querySelector('[data-act="'+a+'"]').focus({preventScroll:true});return;}
+ if(a==='rotation'){setHeroPlaying(!heroPlaying);return;}
+ if(a==='prev'||a==='next'){
+  setHeroPlaying(false);
+  advanceHero(a==='next'?1:-1);
+  return;
+ }
  if(a==='choosework'){chooseWork(workResults[i]);document.querySelector('#title').focus();return;}
  if(a==='add'){document.querySelector('#options').insertAdjacentHTML('beforeend',addOption(document.querySelectorAll('.optionrow').length+1));syncOptions();document.querySelector('.optionrow:last-child input').focus();return;}
  if(a==='drop'){btn.closest('.optionrow').remove();syncOptions();return;}
