@@ -174,16 +174,17 @@
   word-break: keep-all;
   overflow-wrap: anywhere;
 }
+#poll-list .grid { grid-auto-rows: 1fr; }
 .pollcard {
-  --card-art-space: clamp(126px, 36vw, 146px);
   --card-shade-top: #101828bd;
   position: relative;
   isolation: isolate;
-  display: flex;
-  flex-direction: column;
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) min(53%, 200px);
+  grid-template-rows: minmax(148px, 1fr) auto;
   min-width: 0;
-  min-height: 240px;
-  padding-top: var(--card-art-space);
+  min-height: 272px;
   overflow: hidden;
   border: 1px solid #101828;
   border-radius: 13px;
@@ -194,16 +195,11 @@
 .cover.cardart { position: absolute; inset: 0; z-index: -1; }
 .cardart .cover-title { display: none; }
 .cardart > img { object-position: center 33%; }
-.pollcard:has(.cardart.poster-cover .poster-image) {
-  container-type: inline-size;
-  padding-top: 0;
-}
 .cover.cardart.poster-cover:has(.poster-image) {
+  grid-area: 1 / 1 / 2 / -1;
   position: relative;
   inset: auto;
   z-index: auto;
-  flex: 1 0 auto;
-  min-height: clamp(210px, 68cqw, 286px);
   padding: 0;
   background: radial-gradient(ellipse at 50% 25%, #3a465d, #1b2537 78%);
 }
@@ -219,8 +215,8 @@
 }
 .cardart.poster-cover:has(.poster-image)::before { display: none; }
 .cardbody {
+  grid-area: 2 / 1 / 3 / -1;
   position: relative;
-  margin-top: auto;
   padding: 4px 15px 10px;
   background: linear-gradient(var(--card-shade-top), #101828 94%);
 }
@@ -250,6 +246,23 @@
   font-weight: 750;
   line-height: 1.38;
   letter-spacing: -.04em;
+}
+@container (min-width: 296px) {
+  .cover.cardart.poster-cover:has(.poster-image) {
+    grid-area: 1 / 2 / -1 / -1;
+    background: #1b2537;
+  }
+  .cardart.poster-cover:has(.poster-image) + .cardbody {
+    grid-area: 1 / 1 / -1 / 2;
+    display: grid;
+    grid-template-rows: 1fr auto auto 1fr auto;
+    padding: 10px 12px 10px 15px;
+    background: linear-gradient(155deg, #1b2537, #101828 83%);
+  }
+  .cardart.poster-cover:has(.poster-image) + .cardbody::before { display: none; }
+  .cardart.poster-cover:has(.poster-image) + .cardbody .work-label { grid-row: 2; }
+  .cardart.poster-cover:has(.poster-image) + .cardbody h3 { grid-row: 3; }
+  .cardart.poster-cover:has(.poster-image) + .cardbody .cardfoot { grid-row: 5; }
 }
 .cardfoot {
   display: flex;
